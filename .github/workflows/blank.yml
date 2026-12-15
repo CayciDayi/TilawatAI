@@ -24,7 +24,7 @@ jobs:
           echo "PROJ=$D" >> "$GITHUB_ENV"
       - name: App bauen
         working-directory: ${{ env.PROJ }}
-        run: gradle assembleDebug --no-daemon
+        run: sed -i 's/^private data class MaqamInfo/data class MaqamInfo/' app/src/main/java/com/tilawatai/app/MainActivity.kt && gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: TilawatAI-1.2.0-debug-apk
