@@ -19,7 +19,7 @@ jobs:
           gradle-version: 8.9
       - name: Projekt entpacken
         run: |
-          unzip -q TilawatAI_Android_Starter_1_2_0.zip -d projekt
+          ls; F=$(ls | grep -i starter | head -1); unzip -q "$F" -d projekt
           D=$(dirname "$(find projekt -name settings.gradle.kts | head -1)")
           echo "PROJ=$D" >> "$GITHUB_ENV"
       - name: App bauen
