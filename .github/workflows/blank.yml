@@ -1,0 +1,39 @@
+name: Build APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Lizenzen akzeptieren
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Projekt entpacken
+        run: |
+          ls
+          F=$(ls | grep -i starter | grep -E '1[._-]4[._-]0' | head -1)
+          if [ -z "$F" ]; then F=$(ls | grep -i starter | tail -1); fi
+          echo "Nutze: $F"
+          unzip -q "$F" -d projekt
+          D=$(dirname "$(find projekt -name settings.gradle.kts | head -1)")
+          echo "PROJ=$D" >> "$GITHUB_ENV"
+      - name: Thuluth-Schrift einbinden (optional)
+        run: |
+          T=$(ls | grep -i -E 'thuluth.*\.(ttf|otf)$' | head -1)
+          if [ -n "$T" ]; then mkdir -p "$PROJ/app/src/main/assets/fonts"; cp "$T" "$PROJ/app/src/main/assets/fonts/"; echo "Schrift: $T"; else echo "Keine Thuluth-Schrift im Repository"; fi
+      - name: App bauen
+        working-directory: ${{ env.PROJ }}
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TilawatAI-1.4.0-debug-apk
+          path: ${{ env.PROJ }}/app/build/outputs/apk/debug/app-debug.apk
