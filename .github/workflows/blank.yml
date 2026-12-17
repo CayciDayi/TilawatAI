@@ -1,4 +1,3 @@
-
 name: Build APK
 
 on:
@@ -6,9 +5,6 @@ on:
   push:
     branches:
       - main
-
-permissions:
-  contents: read
 
 jobs:
   build:
@@ -24,23 +20,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Find Android Project
-        id: project
-        run: |
-          DIR=$(dirname "$(find . -name settings.gradle.kts -not -path '*/.gradle/*' | head -n 1)")
-          if [ -z "$DIR" ] || [ "$DIR" = "." ]; then
-            DIR="."
-          fi
-          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
-          echo "Project directory: $DIR"
-
       - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-            "platforms;android-35" \
-            "build-tools;35.0.0"
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -48,14 +34,12 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build APK
-        run: |
-          cd "${{ steps.project.outputs.dir }}"
-          gradle --no-daemon clean assembleDebug
+        working-directory: TilawatAI_Android_Starter
+        run: gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: TilawatAI-APK
-          path: ${{ steps.project.outputs.dir }}/app/build/outputs/apk/debug/app-debug.apk
+          path: TilawatAI_Android_Starter/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 14
