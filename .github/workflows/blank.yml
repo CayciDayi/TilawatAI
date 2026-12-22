@@ -1,8 +1,7 @@
-name: Build APK
+name: APK bauen
 on:
-  workflow_dispatch:
   push:
-    branches: [main]
+  workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,42 +11,17 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Lizenzen akzeptieren
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
-      - name: Projekt entpacken
+      - name: Thuluth-Schrift kopieren (falls vorhanden)
         run: |
-          ls
-          F=$(ls | grep -i starter | grep -E '1[._-]6[._-]0' | head -1)
-          if [ -z "$F" ]; then F=$(ls | grep -i starter | tail -1); fi
-          echo "Nutze: $F"
-          unzip -q "$F" -d projekt
-          D=$(dirname "$(find projekt -name settings.gradle.kts | head -1)")
-          echo "PROJ=$D" >> "$GITHUB_ENV"
-      - name: Schriften laden
-        run: |
-          F="$PROJ/app/src/main/assets/fonts"
-          mkdir -p "$F"
-          dl() { curl -fsSL --retry 3 -o "$2" "$1" && [ "$(stat -c%s "$2")" -gt 50000 ] || rm -f "$2"; }
-          dl "https://raw.githubusercontent.com/google/fonts/main/ofl/amiriquran/AmiriQuran-Regular.ttf" "$F/mushaf_amiriquran.ttf"
-          [ -f "$F/mushaf_amiriquran.ttf" ] || dl "https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Regular.ttf" "$F/mushaf_amiri.ttf"
-          dl "https://raw.githubusercontent.com/google/fonts/main/ofl/scheherazadenew/ScheherazadeNew-Regular.ttf" "$F/naskh_scheherazade.ttf"
-          dl "https://raw.githubusercontent.com/google/fonts/main/ofl/notonaskharabic/NotoNaskhArabic%5Bwght%5D.ttf" "$F/notonaskh.ttf"
-          for T in $(ls | grep -i -E '(thuluth|custom|diyanet).*\.(ttf|otf)$'); do cp "$T" "$F/"; echo "Eigene Schrift: $T"; done
-          ls -la "$F"
-      - name: App bauen
-        working-directory: ${{ env.PROJ }}
-        run: |
-          set +e
-          gradle assembleDebug --no-daemon --console=plain > ../build.log 2>&1
-          CODE=$?
-          grep -E '^e: |What went wrong' ../build.log | sed 's#file:///home/runner/work/[^/]*/[^/]*/##' > ../errors.txt || true
-          { echo '### Fehler'; echo '```'; head -n 80 ../errors.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          cat ../errors.txt
-          exit $CODE
+          if [ -f thuluth.ttf ]; then
+            mkdir -p app/src/main/assets/fonts
+            cp thuluth.ttf app/src/main/assets/fonts/
+          fi
+      - run: gradle assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: TilawatAI-1.6.0-debug-apk
-          path: ${{ env.PROJ }}/app/build/outputs/apk/debug/app-debug.apk
+          name: TilawatAI-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
