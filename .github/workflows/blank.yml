@@ -14,13 +14,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
-      - name: Thuluth-Schrift kopieren (falls vorhanden)
+      - name: APK bauen
         run: |
-          if [ -f thuluth.ttf ]; then
-            mkdir -p app/src/main/assets/fonts
-            cp thuluth.ttf app/src/main/assets/fonts/
-          fi
-      - run: gradle assembleDebug --stacktrace
+          set -o pipefail
+          gradle assembleDebug --stacktrace 2>&1 | tee build.log
+      - name: Fehler anzeigen
+        if: failure()
+        run: grep -E "^e:|error:|What went wrong" -A3 build.log | head -60 >> $GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4
         with:
           name: TilawatAI-APK
